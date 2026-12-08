@@ -29,8 +29,8 @@ class MMI_RA_Query {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function search( $search, $exclude_id, $priority = '7' ) {
-		$search = trim( (string) $search );
-		if ( '' === $search ) {
+		$search = MMI_RA_Security::sanitize_search_term( $search );
+		if ( '' === $search || mb_strlen( $search ) < 2 ) {
 			return array();
 		}
 
@@ -135,14 +135,7 @@ class MMI_RA_Query {
 	 * @return WP_Post[]
 	 */
 	public static function get_posts_by_ids( array $ids ) {
-		$ids = array_values(
-			array_filter(
-				array_map( 'absint', $ids ),
-				static function ( $id ) {
-					return $id > 0;
-				}
-			)
-		);
+		$ids = MMI_RA_Security::validate_related_ids( $ids, 0 );
 
 		if ( empty( $ids ) ) {
 			return array();
@@ -186,12 +179,14 @@ class MMI_RA_Query {
 				'update_post_meta_cache' => false,
 				'update_post_term_cache' => false,
 				'ignore_sticky_posts'    => true,
+				'mmi_ra_title_query'     => false,
 			),
 			$extra
 		);
 
 		if ( '' !== $title_search ) {
-			self::$title_filter_term = $title_search;
+			$args['mmi_ra_title_query'] = true;
+			self::$title_filter_term    = MMI_RA_Security::sanitize_search_term( $title_search );
 			add_filter( 'posts_where', array( __CLASS__, 'filter_where_title_only' ), 10, 2 );
 		}
 
@@ -214,6 +209,10 @@ class MMI_RA_Query {
 	 */
 	public static function filter_where_title_only( $where, $query ) {
 		if ( null === self::$title_filter_term || ! $query instanceof WP_Query ) {
+			return $where;
+		}
+
+		if ( ! $query->get( 'mmi_ra_title_query' ) ) {
 			return $where;
 		}
 
@@ -247,10 +246,10 @@ class MMI_RA_Query {
 			}
 			$out[] = array(
 				'id'       => (int) $post->ID,
-				'title'    => html_entity_decode( get_the_title( $post ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
+				'title'    => wp_strip_all_tags( get_the_title( $post ) ),
 				'date'     => get_the_date( '', $post ),
-				'thumb'    => self::get_thumb_url( $post->ID ),
-				'category' => self::get_primary_category_name( $post->ID ),
+				'thumb'    => esc_url_raw( self::get_thumb_url( $post->ID ) ),
+				'category' => sanitize_text_field( self::get_primary_category_name( $post->ID ) ),
 			);
 		}
 		return $out;

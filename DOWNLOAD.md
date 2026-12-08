@@ -6,7 +6,7 @@ Har update par **`main`** branch par yahi zip rakhi jati hai — **PR ya code br
 
 | | |
 |---|---|
-| **Version** | 1.0.3 |
+| **Version** | 1.0.4 |
 | **Direct download** | [**mmi-related-articles.zip**](https://github.com/heenagupta198/Amazon-Api-Plugin/raw/main/mmi-related-articles.zip) |
 
 ### Install
