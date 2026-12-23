@@ -1,14 +1,17 @@
 # Amazon-Api-Plugin
 
-My Mobile WordPress plugins — **direct zip download** (GitHub `main` branch). Full links: **[DOWNLOAD.md](DOWNLOAD.md)**
+My Mobile WordPress plugins — **direct zip download** (GitHub `main` branch).
 
-## ⬇️ Direct download
+More detail: [DOWNLOAD.md](DOWNLOAD.md)
+
+## ⬇️ MMI Related Articles
 
 | Plugin | Download |
 |--------|----------|
+| **MMI Related Articles** (v1.0.4) | [**mmi-related-articles.zip**](https://github.com/heenagupta198/Amazon-Api-Plugin/raw/main/mmi-related-articles.zip) |
 | **MMI Mobile List** (v1.3.0) — spec cards | [**mmi-mobile-list-v1.3.0.zip**](https://github.com/heenagupta198/Amazon-Api-Plugin/raw/main/mmi-mobile-list-v1.3.0.zip) |
-| **MMI Related Articles** (v1.0.3) | [**mmi-related-articles.zip**](https://github.com/heenagupta198/Amazon-Api-Plugin/raw/main/mmi-related-articles.zip) |
-| MMI Amazon Price Sync (v2.1.0 — Amazon + Flipkart dynamic pricing) | [mmi-amazon-price-sync-v2.1.0.zip](https://github.com/heenagupta198/Amazon-Api-Plugin/raw/main/mmi-amazon-price-sync-v2.1.0.zip) |
+| **MMI Amazon Price Sync** (v2.3.7 — PRICES tab + Flipkart) | [mmi-amazon-price-sync-v2.3.7.zip](https://github.com/heenagupta198/Amazon-Api-Plugin/raw/cursor/dynamic-marketplace-pricing-b8ea/mmi-amazon-price-sync-v2.3.7.zip) |
+| MMI Amazon Price Sync (v2.1.0) | [mmi-amazon-price-sync-v2.1.0.zip](https://github.com/heenagupta198/Amazon-Api-Plugin/raw/main/mmi-amazon-price-sync-v2.1.0.zip) |
 | MMI Amazon Price Sync (v1.4.1) | [mmi-amazon-price-sync-v1.4.1.zip](https://github.com/heenagupta198/Amazon-Api-Plugin/raw/main/mmi-amazon-price-sync-v1.4.1.zip) |
 | MMI Content Slider 1.7.0 | [mmi-content-slider-v1.7.0.zip](https://github.com/heenagupta198/Amazon-Api-Plugin/raw/main/mmi-content-slider-v1.7.0.zip) |
 

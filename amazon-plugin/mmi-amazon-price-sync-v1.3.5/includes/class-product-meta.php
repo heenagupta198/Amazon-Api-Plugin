@@ -520,6 +520,10 @@ class MMI_APS_Product_Meta {
 			return null;
 		}
 
+		if ( ! self::is_amazon_price_fresh( $product_id ) ) {
+			return null;
+		}
+
 		return self::get_stored_amazon_price( $product_id );
 	}
 

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MMI Amazon Price Sync
  * Plugin URI:  https://github.com/yogesh/comapre-Plugin
- * Description: Amazon India dynamic pricing — RapidAPI or Creators API, 91mobiles PRICES tab, variant stock status.
+ * Description: Amazon India dynamic pricing — RapidAPI or Creators API, 91mobiles PRICES tab, Flipkart buy links, variant stock status.
  * Version:     2.3.7
  * Author:      Yogesh
  * Text Domain: mmi-amazon-price-sync
@@ -28,7 +28,10 @@ require_once MMI_APS_PATH . 'includes/class-admin.php';
 require_once MMI_APS_PATH . 'includes/class-product-meta.php';
 require_once MMI_APS_PATH . 'includes/class-frontend.php';
 require_once MMI_APS_PATH . 'includes/class-affiliate.php';
+require_once MMI_APS_PATH . 'includes/class-flipkart-api-client.php';
+require_once MMI_APS_PATH . 'includes/class-flipkart-product-meta.php';
 require_once MMI_APS_PATH . 'includes/class-marketplace-status.php';
+require_once MMI_APS_PATH . 'includes/class-marketplace-frontend.php';
 require_once MMI_APS_PATH . 'includes/class-prices-table.php';
 require_once MMI_APS_PATH . 'includes/class-product-tabs.php';
 require_once MMI_APS_PATH . 'includes/class-price-teaser.php';

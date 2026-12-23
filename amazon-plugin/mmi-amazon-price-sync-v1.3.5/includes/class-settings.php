@@ -39,7 +39,7 @@ class MMI_APS_Settings {
 	public const OPTION_SHOW_SPECS_TAB           = 'mmi_aps_show_specs_tab';
 	public const OPTION_SHOW_INFO_TAB            = 'mmi_aps_show_info_tab';
 	public const OPTION_SHOW_SEE_PRICES          = 'mmi_aps_show_see_prices';
-	public const OPTION_AUTO_CHEAPEST_PLATFORM     = 'mmi_aps_auto_cheapest_platform';
+	public const OPTION_AUTO_CHEAPEST_PLATFORM   = 'mmi_aps_auto_cheapest_platform';
 
 	public const DEFAULT_HOST             = 'real-time-amazon-data.p.rapidapi.com';
 	public const DEFAULT_ENDPOINT         = '/product-details';
@@ -224,7 +224,11 @@ class MMI_APS_Settings {
 	}
 
 	public static function is_marketplace_display_enabled(): bool {
-		return 'yes' === get_option( self::OPTION_COMPACT_MARKETPLACE, 'no' );
+		if ( 'yes' === get_option( self::OPTION_COMPACT_MARKETPLACE, 'no' ) ) {
+			return true;
+		}
+
+		return 'yes' === get_option( self::OPTION_MARKETPLACE_DISPLAY, 'yes' );
 	}
 
 	public static function show_prices_table_on_product(): bool {

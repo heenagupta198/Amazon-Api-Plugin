@@ -210,6 +210,10 @@ class MMI_APS_Flipkart_Product_Meta {
 	 * @param int $product_id Product ID.
 	 */
 	public static function get_flipkart_price( int $product_id ): ?float {
+		if ( ! self::is_price_fresh( $product_id ) ) {
+			return null;
+		}
+
 		if ( in_array( self::get_availability_status( $product_id ), array( 'unavailable', 'out_of_stock' ), true ) ) {
 			return null;
 		}

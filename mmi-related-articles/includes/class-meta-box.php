@@ -39,6 +39,10 @@ class MMI_RA_Meta_Box {
 	 * @param WP_Post $post Post.
 	 */
 	public static function render( $post ) {
+		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+			return;
+		}
+
 		wp_nonce_field( 'mmi_ra_save', 'mmi_ra_save_nonce' );
 
 		$ids = self::get_saved_ids( $post->ID );
@@ -158,19 +162,24 @@ class MMI_RA_Meta_Box {
 			return;
 		}
 
-		$raw = isset( $_POST['mmi_ra_related_ids'] ) ? sanitize_text_field( wp_unslash( $_POST['mmi_ra_related_ids'] ) ) : '';
+		if ( ! isset( $_POST['mmi_ra_related_ids'] ) ) {
+			return;
+		}
+
+		$raw = sanitize_text_field( wp_unslash( $_POST['mmi_ra_related_ids'] ) );
 		$ids = array();
 
 		if ( '' !== $raw ) {
-			foreach ( explode( ',', $raw ) as $part ) {
-				$id = absint( trim( $part ) );
-				if ( $id && $id !== (int) $post_id ) {
-					$ids[] = $id;
-				}
+			$parts = explode( ',', $raw );
+			if ( count( $parts ) > MMI_RA_Security::MAX_RELATED_IDS + 5 ) {
+				return;
+			}
+			foreach ( $parts as $part ) {
+				$ids[] = absint( trim( $part ) );
 			}
 		}
 
-		$ids = array_values( array_unique( $ids ) );
+		$ids = MMI_RA_Security::validate_related_ids( $ids, $post_id );
 
 		if ( empty( $ids ) ) {
 			delete_post_meta( $post_id, MMI_RA_META_KEY );
