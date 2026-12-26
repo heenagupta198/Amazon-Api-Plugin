@@ -26,10 +26,20 @@ class MMI_APS_WC_Settings_Amazon_Price extends WC_Settings_Page {
 
 		$settings = array(
 			array(
-				'title' => __( 'RapidAPI Configuration', 'mmi-amazon-price-sync' ),
+				'title' => __( 'Amazon price API', 'mmi-amazon-price-sync' ),
 				'type'  => 'title',
-				'desc'  => __( 'Connect to your RapidAPI Amazon India product endpoint. Each product only needs an ASIN — the plugin fetches the live price.', 'mmi-amazon-price-sync' ),
+				'desc'  => __( 'Choose RapidAPI or Amazon Creators API — the saved provider is used for all sync.', 'mmi-amazon-price-sync' ),
 				'id'    => 'mmi_aps_api_options',
+			),
+			array(
+				'title'   => __( 'Price API provider', 'mmi-amazon-price-sync' ),
+				'id'      => MMI_APS_Settings::OPTION_API_PROVIDER,
+				'type'    => 'select',
+				'default' => 'rapidapi',
+				'options' => array(
+					'rapidapi' => __( 'RapidAPI', 'mmi-amazon-price-sync' ),
+					'creators' => __( 'Amazon Creators API', 'mmi-amazon-price-sync' ),
+				),
 			),
 		);
 
@@ -99,6 +109,37 @@ class MMI_APS_WC_Settings_Amazon_Price extends WC_Settings_Page {
 					'id'   => 'mmi_aps_howto',
 				),
 				array(
+					'title' => __( 'Amazon Creators API', 'mmi-amazon-price-sync' ),
+					'type'  => 'title',
+					'id'    => 'mmi_aps_creators_options',
+				),
+				array(
+					'title' => __( 'Credential ID', 'mmi-amazon-price-sync' ),
+					'id'    => MMI_APS_Settings::OPTION_CREATORS_CLIENT_ID,
+					'type'  => 'text',
+				),
+				array(
+					'title' => __( 'Credential Secret', 'mmi-amazon-price-sync' ),
+					'id'    => MMI_APS_Settings::OPTION_CREATORS_CLIENT_SECRET,
+					'type'  => 'password',
+				),
+				array(
+					'title'   => __( 'API version', 'mmi-amazon-price-sync' ),
+					'id'      => MMI_APS_Settings::OPTION_CREATORS_VERSION,
+					'type'    => 'text',
+					'default' => MMI_APS_Settings::DEFAULT_CREATORS_VERSION,
+				),
+				array(
+					'title'   => __( 'Marketplace', 'mmi-amazon-price-sync' ),
+					'id'      => MMI_APS_Settings::OPTION_MARKETPLACE,
+					'type'    => 'text',
+					'default' => MMI_APS_Settings::DEFAULT_MARKETPLACE,
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'mmi_aps_creators_options',
+				),
+				array(
 					'title' => __( 'Flipkart Affiliate API', 'mmi-amazon-price-sync' ),
 					'type'  => 'title',
 					'desc'  => __( 'Enable after Flipkart approves your affiliate account. Until then, save Flipkart product URLs on each variant so Buy links are ready when you turn the API on.', 'mmi-amazon-price-sync' ),
@@ -136,15 +177,47 @@ class MMI_APS_WC_Settings_Amazon_Price extends WC_Settings_Page {
 					'id'   => 'mmi_aps_flipkart_options',
 				),
 				array(
-					'title' => __( 'Storefront display', 'mmi-amazon-price-sync' ),
+					'title' => __( 'Storefront (91mobiles layout)', 'mmi-amazon-price-sync' ),
 					'type'  => 'title',
-					'id'    => 'mmi_aps_marketplace_options',
+					'id'    => 'mmi_aps_storefront_options',
 				),
 				array(
-					'title'   => __( 'Show platform-wise pricing', 'mmi-amazon-price-sync' ),
+					'title'   => __( 'Show PRICES tab', 'mmi-amazon-price-sync' ),
+					'id'      => MMI_APS_Settings::OPTION_SHOW_PRICES_TAB,
+					'type'    => 'checkbox',
+					'default' => 'yes',
+				),
+				array(
+					'title'   => __( 'Show SPECS tab', 'mmi-amazon-price-sync' ),
+					'id'      => MMI_APS_Settings::OPTION_SHOW_SPECS_TAB,
+					'type'    => 'checkbox',
+					'default' => 'yes',
+				),
+				array(
+					'title'   => __( 'Show extra SPECS tab (attributes)', 'mmi-amazon-price-sync' ),
+					'desc'    => __( 'WooCommerce “Additional information” tab. Main SPECS tab stays on description.', 'mmi-amazon-price-sync' ),
+					'id'      => MMI_APS_Settings::OPTION_SHOW_INFO_TAB,
+					'type'    => 'checkbox',
+					'default' => 'no',
+				),
+				array(
+					'title'   => __( 'Show See Prices button', 'mmi-amazon-price-sync' ),
+					'id'      => MMI_APS_Settings::OPTION_SHOW_SEE_PRICES,
+					'type'    => 'checkbox',
+					'default' => 'yes',
+				),
+				array(
+					'title'   => __( 'Show platform-wise pricing block', 'mmi-amazon-price-sync' ),
 					'id'      => MMI_APS_Settings::OPTION_MARKETPLACE_DISPLAY,
 					'type'    => 'checkbox',
 					'default' => 'yes',
+				),
+				array(
+					'title'   => __( 'Auto-prefer cheapest store (Flipkart)', 'mmi-amazon-price-sync' ),
+					'desc'    => __( 'After Flipkart API is enabled: teaser and variant rows highlight Amazon vs Flipkart whichever is cheaper. Leave off until then.', 'mmi-amazon-price-sync' ),
+					'id'      => MMI_APS_Settings::OPTION_AUTO_CHEAPEST_PLATFORM,
+					'type'    => 'checkbox',
+					'default' => 'no',
 				),
 				array(
 					'title'             => __( 'Max price age (hours)', 'mmi-amazon-price-sync' ),
@@ -160,7 +233,7 @@ class MMI_APS_WC_Settings_Amazon_Price extends WC_Settings_Page {
 				),
 				array(
 					'type' => 'sectionend',
-					'id'   => 'mmi_aps_marketplace_options',
+					'id'   => 'mmi_aps_storefront_options',
 				),
 			)
 		);

@@ -34,7 +34,7 @@ class MMI_APS_Sync {
 			);
 		}
 
-		$result = MMI_APS_API_Client::fetch_product( $asin );
+		$result = MMI_APS_Amazon_API::fetch_product( $asin );
 		if ( ! $result['success'] ) {
 			return array(
 				'success'    => false,

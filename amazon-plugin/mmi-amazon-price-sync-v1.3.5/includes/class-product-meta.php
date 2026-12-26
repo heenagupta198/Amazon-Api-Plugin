@@ -24,6 +24,7 @@ class MMI_APS_Product_Meta {
 
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_admin_assets' ) );
 		add_action( 'wp_ajax_mmi_aps_fetch_price', array( __CLASS__, 'ajax_fetch_price' ) );
+		add_action( 'wp_ajax_mmi_aps_fetch_all_variations', array( __CLASS__, 'ajax_fetch_all_variations' ) );
 	}
 
 	/**
@@ -154,8 +155,142 @@ class MMI_APS_Product_Meta {
 				<?php esc_html_e( 'Amazon prices are stored as product meta. The storefront displays the Amazon price automatically without overwriting your WooCommerce regular price.', 'mmi-amazon-price-sync' ); ?>
 			</p>
 			<?php
+			$wc_product = wc_get_product( $product_id );
+			if ( $wc_product && $wc_product->is_type( 'variable' ) ) {
+				self::render_variable_variant_panel( $wc_product );
+			}
 			echo '</div>';
 		endif;
+	}
+
+	/**
+	 * Variant list + bulk fetch for variable products.
+	 *
+	 * @param WC_Product_Variable $product Parent product.
+	 */
+	public static function render_variable_variant_panel( WC_Product_Variable $product ): void {
+		$parent_id = $product->get_id();
+		$rows      = array();
+		foreach ( $product->get_children() as $variation_id ) {
+			$variation = wc_get_product( (int) $variation_id );
+			if ( ! $variation instanceof WC_Product_Variation ) {
+				continue;
+			}
+			$vid    = $variation->get_id();
+			$asin   = self::get_asin( $vid );
+			$price  = self::get_stored_amazon_price( $vid );
+			$status = self::get_availability_status( $vid );
+			$rows[] = array(
+				'id'     => $vid,
+				'label'  => MMI_APS_Prices_Table::get_variation_label( $variation ),
+				'asin'   => $asin,
+				'price'  => $price,
+				'status' => $status,
+			);
+		}
+
+		if ( empty( $rows ) ) {
+			return;
+		}
+		?>
+		<div class="options_group mmi-aps-variable-variants">
+			<p class="form-field">
+				<label><?php esc_html_e( 'Variant Amazon prices', 'mmi-amazon-price-sync' ); ?></label>
+				<span class="description"><?php esc_html_e( 'Each RAM/storage variant needs its own ASIN. PRICES tab lists one card per variant (91mobiles style).', 'mmi-amazon-price-sync' ); ?></span>
+			</p>
+			<table class="widefat striped mmi-aps-variant-table">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Variant', 'mmi-amazon-price-sync' ); ?></th>
+						<th><?php esc_html_e( 'ASIN', 'mmi-amazon-price-sync' ); ?></th>
+						<th><?php esc_html_e( 'Price', 'mmi-amazon-price-sync' ); ?></th>
+						<th><?php esc_html_e( 'Stock', 'mmi-amazon-price-sync' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( $rows as $row ) : ?>
+						<tr>
+							<td><?php echo esc_html( $row['label'] ?: '#' . $row['id'] ); ?></td>
+							<td><?php echo esc_html( $row['asin'] ?: '—' ); ?></td>
+							<td><?php echo null !== $row['price'] ? esc_html( self::format_inr( $row['price'] ) ) : '—'; ?></td>
+							<td><?php echo esc_html( self::get_availability_label( $row['status'] ) ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+			<p class="form-field mmi-aps-actions">
+				<label>&nbsp;</label>
+				<button type="button" class="button button-secondary mmi-aps-fetch-all-variants" data-product-id="<?php echo esc_attr( (string) $parent_id ); ?>">
+					<?php esc_html_e( 'Fetch all variants with ASIN', 'mmi-amazon-price-sync' ); ?>
+				</button>
+				<span class="spinner mmi-aps-fetch-all-spinner" style="float:none;margin:0 8px;"></span>
+				<span class="mmi-aps-fetch-all-message"></span>
+			</p>
+		</div>
+		<?php
+	}
+
+	public static function ajax_fetch_all_variations(): void {
+		check_ajax_referer( 'mmi_aps_fetch_price', 'nonce' );
+
+		$parent_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+		if ( ! $parent_id || ! current_user_can( 'edit_post', $parent_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'mmi-amazon-price-sync' ) ) );
+		}
+
+		$product = wc_get_product( $parent_id );
+		if ( ! $product || ! $product->is_type( 'variable' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Not a variable product.', 'mmi-amazon-price-sync' ) ) );
+		}
+
+		$synced  = 0;
+		$failed  = 0;
+		$skipped = 0;
+		$errors  = array();
+
+		foreach ( $product->get_children() as $variation_id ) {
+			$variation_id = (int) $variation_id;
+			$asin         = self::get_asin( $variation_id );
+			if ( '' === $asin ) {
+				++$skipped;
+				continue;
+			}
+			if ( ! current_user_can( 'edit_post', $variation_id ) ) {
+				++$failed;
+				continue;
+			}
+			$result = MMI_APS_Sync::sync_product( $variation_id, $asin );
+			if ( $result['success'] ) {
+				++$synced;
+			} else {
+				++$failed;
+				$errors[] = $result['message'] ?? __( 'Unknown error', 'mmi-amazon-price-sync' );
+			}
+		}
+
+		if ( 0 === $synced && 0 === $failed ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'No variation has an ASIN. Add ASIN on each variant under the Variations tab.', 'mmi-amazon-price-sync' ),
+				)
+			);
+		}
+
+		wp_send_json_success(
+			array(
+				'message' => sprintf(
+					/* translators: 1: synced count, 2: failed count, 3: skipped count */
+					__( 'Synced %1$d variant(s). Failed: %2$d. Skipped (no ASIN): %3$d.', 'mmi-amazon-price-sync' ),
+					$synced,
+					$failed,
+					$skipped
+				),
+				'synced'  => $synced,
+				'failed'  => $failed,
+				'skipped' => $skipped,
+				'errors'  => $errors,
+			)
+		);
 	}
 
 	/**
@@ -297,18 +432,20 @@ class MMI_APS_Product_Meta {
 			wp_send_json_error( array( 'message' => $result['message'] ) );
 		}
 
-		$data = $result['data'];
-		$available = ! empty( $data['available'] );
+		$data  = $result['data'];
+		$stock = self::resolve_stock_status( $data );
 
 		wp_send_json_success(
 			array(
-				'message'            => $available
+				'message'            => 'in_stock' === $stock
 					? __( 'Price fetched and saved.', 'mmi-amazon-price-sync' )
-					: __( 'Product saved as Currently Unavailable on Amazon.', 'mmi-amazon-price-sync' ),
+					: ( 'out_of_stock' === $stock
+						? __( 'Saved as Out of Stock on Amazon.', 'mmi-amazon-price-sync' )
+						: __( 'Product saved as Currently Unavailable on Amazon.', 'mmi-amazon-price-sync' ) ),
 				'asin'               => $asin,
-				'available'          => $available,
-				'availability'       => $available ? 'available' : 'unavailable',
-				'availability_label' => self::get_availability_label( $available ? 'available' : 'unavailable' ),
+				'available'          => 'in_stock' === $stock,
+				'availability'       => $stock,
+				'availability_label' => self::get_availability_label( $stock ),
 				'price'              => $data['price'],
 				'price_formatted'    => $data['price'] ? self::format_inr( (float) $data['price'] ) : '—',
 				'original_price'     => $data['original_price'],
@@ -328,12 +465,12 @@ class MMI_APS_Product_Meta {
 	 * @param array<string,mixed>   $data       Parsed API data.
 	 */
 	public static function save_amazon_data( int $product_id, string $asin, array $data ): void {
-		$available = ! empty( $data['available'] );
+		$stock = self::resolve_stock_status( $data );
 
 		update_post_meta( $product_id, MMI_APS_Plugin::META_ASIN, $asin );
-		update_post_meta( $product_id, MMI_APS_Plugin::META_AVAILABILITY, $available ? 'available' : 'unavailable' );
-		update_post_meta( $product_id, MMI_APS_Plugin::META_PRICE, $available && ! empty( $data['price'] ) ? $data['price'] : '' );
-		update_post_meta( $product_id, MMI_APS_Plugin::META_ORIGINAL_PRICE, $available && ! empty( $data['original_price'] ) ? $data['original_price'] : '' );
+		update_post_meta( $product_id, MMI_APS_Plugin::META_AVAILABILITY, $stock );
+		update_post_meta( $product_id, MMI_APS_Plugin::META_PRICE, ! empty( $data['price'] ) ? $data['price'] : '' );
+		update_post_meta( $product_id, MMI_APS_Plugin::META_ORIGINAL_PRICE, ! empty( $data['original_price'] ) ? $data['original_price'] : '' );
 		update_post_meta( $product_id, MMI_APS_Plugin::META_TITLE, $data['title'] ?? '' );
 		update_post_meta( $product_id, MMI_APS_Plugin::META_CURRENCY, $data['currency'] ?? 'INR' );
 		update_post_meta( $product_id, MMI_APS_Plugin::META_DELIVERY, $data['delivery'] ?? '' );
@@ -379,7 +516,7 @@ class MMI_APS_Product_Meta {
 	 * @param int $product_id Product ID.
 	 */
 	public static function get_amazon_price( int $product_id ): ?float {
-		if ( self::is_unavailable( $product_id ) ) {
+		if ( 'unavailable' === self::get_availability_status( $product_id ) ) {
 			return null;
 		}
 
@@ -387,6 +524,15 @@ class MMI_APS_Product_Meta {
 			return null;
 		}
 
+		return self::get_stored_amazon_price( $product_id );
+	}
+
+	/**
+	 * Stored Amazon price for storefront / dropdown — does not check freshness.
+	 *
+	 * @param int $product_id Product or variation ID.
+	 */
+	public static function get_stored_amazon_price( int $product_id ): ?float {
 		if ( array_key_exists( $product_id, self::$price_cache ) ) {
 			return self::$price_cache[ $product_id ];
 		}
@@ -424,25 +570,73 @@ class MMI_APS_Product_Meta {
 	/**
 	 * @param int $product_id Product ID.
 	 */
+	/**
+	 * @param array<string,mixed> $data API payload.
+	 */
+	public static function resolve_stock_status( array $data ): string {
+		if ( ! empty( $data['available'] ) && ! empty( $data['price'] ) ) {
+			return 'in_stock';
+		}
+
+		if ( ! empty( $data['available'] ) ) {
+			return 'in_stock';
+		}
+
+		$text = strtolower( (string) ( $data['availability_text'] ?? '' ) );
+		if ( false !== strpos( $text, 'out of stock' ) ) {
+			return 'out_of_stock';
+		}
+
+		if ( ! empty( $data['price'] ) ) {
+			return 'out_of_stock';
+		}
+
+		return 'unavailable';
+	}
+
+	/**
+	 * @param int $product_id Product ID.
+	 */
 	public static function get_availability_status( int $product_id ): string {
 		$status = (string) get_post_meta( $product_id, MMI_APS_Plugin::META_AVAILABILITY, true );
-		return 'unavailable' === $status ? 'unavailable' : 'available';
+
+		if ( in_array( $status, array( 'in_stock', 'out_of_stock', 'unavailable' ), true ) ) {
+			return $status;
+		}
+
+		if ( 'available' === $status ) {
+			return 'in_stock';
+		}
+
+		return 'unavailable';
+	}
+
+	/**
+	 * @param int $product_id Product ID.
+	 */
+	public static function is_in_stock( int $product_id ): bool {
+		return 'in_stock' === self::get_availability_status( $product_id );
 	}
 
 	/**
 	 * @param int $product_id Product ID.
 	 */
 	public static function is_unavailable( int $product_id ): bool {
-		return 'unavailable' === self::get_availability_status( $product_id );
+		return in_array( self::get_availability_status( $product_id ), array( 'unavailable', 'out_of_stock' ), true );
 	}
 
 	/**
-	 * @param string $status available|unavailable
+	 * @param string $status in_stock|out_of_stock|unavailable
 	 */
 	public static function get_availability_label( string $status ): string {
-		return 'unavailable' === $status
-			? __( 'Currently Unavailable', 'mmi-amazon-price-sync' )
-			: __( 'In Stock', 'mmi-amazon-price-sync' );
+		if ( 'out_of_stock' === $status ) {
+			return __( 'Out of Stock', 'mmi-amazon-price-sync' );
+		}
+		if ( 'unavailable' === $status ) {
+			return __( 'Currently Unavailable', 'mmi-amazon-price-sync' );
+		}
+
+		return __( 'In Stock', 'mmi-amazon-price-sync' );
 	}
 
 	/**

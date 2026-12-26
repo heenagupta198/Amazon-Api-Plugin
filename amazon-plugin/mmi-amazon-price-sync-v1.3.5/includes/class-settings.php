@@ -7,6 +7,11 @@ defined( 'ABSPATH' ) || exit;
 
 class MMI_APS_Settings {
 
+	public const OPTION_API_PROVIDER         = 'mmi_aps_api_provider';
+	public const OPTION_CREATORS_CLIENT_ID   = 'mmi_aps_creators_client_id';
+	public const OPTION_CREATORS_CLIENT_SECRET = 'mmi_aps_creators_client_secret';
+	public const OPTION_CREATORS_VERSION     = 'mmi_aps_creators_version';
+	public const OPTION_MARKETPLACE          = 'mmi_aps_marketplace';
 	public const OPTION_API_KEY      = 'mmi_aps_rapidapi_key';
 	public const OPTION_API_HOST     = 'mmi_aps_rapidapi_host';
 	public const OPTION_API_ENDPOINT = 'mmi_aps_api_endpoint';
@@ -27,10 +32,19 @@ class MMI_APS_Settings {
 	public const OPTION_FLIPKART_TOKEN         = 'mmi_aps_flipkart_affiliate_token';
 	public const OPTION_MARKETPLACE_DISPLAY    = 'mmi_aps_marketplace_display';
 	public const OPTION_PRICE_MAX_AGE_HOURS    = 'mmi_aps_price_max_age_hours';
-	public const OPTION_FLIPKART_BTN_TEXT      = 'mmi_aps_flipkart_button_text';
+	public const OPTION_FLIPKART_BTN_TEXT        = 'mmi_aps_flipkart_button_text';
+	public const OPTION_PRICES_TABLE_ON_PRODUCT  = 'mmi_aps_prices_table_on_product';
+	public const OPTION_COMPACT_MARKETPLACE      = 'mmi_aps_compact_marketplace';
+	public const OPTION_SHOW_PRICES_TAB          = 'mmi_aps_show_prices_tab';
+	public const OPTION_SHOW_SPECS_TAB           = 'mmi_aps_show_specs_tab';
+	public const OPTION_SHOW_INFO_TAB            = 'mmi_aps_show_info_tab';
+	public const OPTION_SHOW_SEE_PRICES          = 'mmi_aps_show_see_prices';
+	public const OPTION_AUTO_CHEAPEST_PLATFORM   = 'mmi_aps_auto_cheapest_platform';
 
-	public const DEFAULT_HOST     = 'real-time-amazon-data.p.rapidapi.com';
-	public const DEFAULT_ENDPOINT = '/product-details';
+	public const DEFAULT_HOST             = 'real-time-amazon-data.p.rapidapi.com';
+	public const DEFAULT_ENDPOINT         = '/product-details';
+	public const DEFAULT_MARKETPLACE      = 'www.amazon.in';
+	public const DEFAULT_CREATORS_VERSION = '3.2';
 
 	public static function init(): void {
 		add_filter( 'woocommerce_get_settings_pages', array( __CLASS__, 'add_settings_page' ) );
@@ -65,6 +79,51 @@ class MMI_APS_Settings {
 		require_once MMI_APS_PATH . 'includes/class-wc-settings-amazon-price.php';
 		$settings[] = new MMI_APS_WC_Settings_Amazon_Price();
 		return $settings;
+	}
+
+	public static function get_api_provider(): string {
+		$provider = sanitize_key( (string) get_option( self::OPTION_API_PROVIDER, 'rapidapi' ) );
+		return in_array( $provider, array( 'rapidapi', 'creators' ), true ) ? $provider : 'rapidapi';
+	}
+
+	public static function use_creators_api(): bool {
+		return 'creators' === self::get_api_provider();
+	}
+
+	public static function is_api_configured(): bool {
+		if ( self::use_creators_api() ) {
+			return '' !== self::get_creators_client_id()
+				&& '' !== self::get_creators_client_secret()
+				&& '' !== self::get_affiliate_tag();
+		}
+
+		return '' !== self::get_api_key();
+	}
+
+	public static function get_creators_client_id(): string {
+		if ( defined( 'MMI_APS_CREATORS_CLIENT_ID' ) && MMI_APS_CREATORS_CLIENT_ID ) {
+			return trim( (string) MMI_APS_CREATORS_CLIENT_ID );
+		}
+
+		return trim( (string) get_option( self::OPTION_CREATORS_CLIENT_ID, '' ) );
+	}
+
+	public static function get_creators_client_secret(): string {
+		if ( defined( 'MMI_APS_CREATORS_CLIENT_SECRET' ) && MMI_APS_CREATORS_CLIENT_SECRET ) {
+			return trim( (string) MMI_APS_CREATORS_CLIENT_SECRET );
+		}
+
+		return trim( (string) get_option( self::OPTION_CREATORS_CLIENT_SECRET, '' ) );
+	}
+
+	public static function get_creators_version(): string {
+		$version = trim( (string) get_option( self::OPTION_CREATORS_VERSION, self::DEFAULT_CREATORS_VERSION ) );
+		return $version ?: self::DEFAULT_CREATORS_VERSION;
+	}
+
+	public static function get_marketplace(): string {
+		$marketplace = trim( (string) get_option( self::OPTION_MARKETPLACE, self::DEFAULT_MARKETPLACE ) );
+		return $marketplace ?: self::DEFAULT_MARKETPLACE;
 	}
 
 	/**
@@ -165,7 +224,15 @@ class MMI_APS_Settings {
 	}
 
 	public static function is_marketplace_display_enabled(): bool {
+		if ( 'yes' === get_option( self::OPTION_COMPACT_MARKETPLACE, 'no' ) ) {
+			return true;
+		}
+
 		return 'yes' === get_option( self::OPTION_MARKETPLACE_DISPLAY, 'yes' );
+	}
+
+	public static function show_prices_table_on_product(): bool {
+		return 'yes' === get_option( self::OPTION_PRICES_TABLE_ON_PRODUCT, 'no' );
 	}
 
 	public static function get_price_max_age_hours(): int {
@@ -187,6 +254,29 @@ class MMI_APS_Settings {
 	 *
 	 * @param mixed $value Raw value.
 	 */
+	public static function show_prices_tab(): bool {
+		return 'yes' === get_option( self::OPTION_SHOW_PRICES_TAB, 'yes' );
+	}
+
+	public static function show_specs_tab(): bool {
+		return 'yes' === get_option( self::OPTION_SHOW_SPECS_TAB, 'yes' );
+	}
+
+	public static function show_info_tab(): bool {
+		return 'yes' === get_option( self::OPTION_SHOW_INFO_TAB, 'no' );
+	}
+
+	public static function show_see_prices_teaser(): bool {
+		return 'yes' === get_option( self::OPTION_SHOW_SEE_PRICES, 'yes' );
+	}
+
+	/**
+	 * Future: highlight cheaper Amazon vs Flipkart after Flipkart API is on.
+	 */
+	public static function auto_cheapest_platform_enabled(): bool {
+		return 'yes' === get_option( self::OPTION_AUTO_CHEAPEST_PLATFORM, 'no' );
+	}
+
 	public static function sanitize_affiliate_tag( $value ): string {
 		$tag = strtolower( trim( sanitize_text_field( (string) $value ) ) );
 		if ( '' === $tag ) {
